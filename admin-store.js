@@ -1,22 +1,30 @@
 const patyStore = (() => {
   const initial = () => ({
-    version: 1, catalogRevision: 2, items: patyCatalog.items, products: patyCatalog.products,
+    version: 1, catalogRevision: 4, items: patyCatalog.items, products: patyCatalog.products,
     movements: [], batches: [], orders: [], cash: [],
   });
 
   function updateCatalog(state) {
-    if (state.catalogRevision === 2) return state;
+    if (state.catalogRevision === 4) return state;
     const defaults = new Map(patyCatalog.products.map(product => [product.id, product]));
     for (const product of state.products) {
       const original = defaults.get(product.id);
       const ingredients = new Map(product.ingredients);
-      if (product.yield === 20 && original?.ingredients.some(([id]) => id === 'chocolate')
+      if (state.catalogRevision !== 2 && state.catalogRevision !== 3 && product.yield === 20 && original?.ingredients.some(([id]) => id === 'chocolate')
         && ingredients.size === original.ingredients.length
         && original.ingredients.every(([id, quantity]) => ingredients.get(id) === quantity)) {
         product.yield = original.yield;
       }
+      if (state.catalogRevision !== 3 && original && !original.ingredients.some(([id]) => id === 'chocolate')
+        && ingredients.get('farinha') === 675 && ingredients.size === original.ingredients.length
+        && original.ingredients.every(([id, quantity]) => id === 'farinha' || ingredients.get(id) === quantity)) {
+        product.ingredients.find(([id]) => id === 'farinha')[1] = recipes.branca.flour;
+      }
+      if (original?.price != null) product.price = original.price;
     }
-    state.catalogRevision = 2;
+    const bites = defaults.get('bites');
+    if (!state.products.some(product => product.id === bites.id)) state.products.push(bites);
+    state.catalogRevision = 4;
     return state;
   }
 

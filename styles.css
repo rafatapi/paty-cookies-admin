@@ -180,6 +180,7 @@ h2 { color: var(--berry-dark); font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-h
   .ingredient-list label { gap: .52rem; }
 }
 .dough-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.dough-counts label:last-child { grid-column: 1 / -1; }
 .dough-counts label { display: grid; gap: .35rem; font-weight: 650; }
 .dough-counts label span { display: flex; align-items: center; gap: .45rem; }
 .dough-counts input, #bowl-weight {
@@ -213,3 +214,6 @@ h2 { color: var(--berry-dark); font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-h
 @media (max-width: 760px) {
   .ingredient-groups h3 { padding-inline: 1rem; }
 }
+
+.release-info { padding-block: 1rem; color: var(--muted); }
+.release-info small { font-size: .8125rem; }

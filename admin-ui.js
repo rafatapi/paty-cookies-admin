@@ -159,7 +159,7 @@ const patyAdmin = (() => {
       '<div class="admin-grid">' +
       panel('Planejar e registrar lote', picked ? form('batch',
         field('Sabor', select('product', choices(state.products), picked.id)) +
-        line(field('Cookies planejados', number('planned', picked.yield, 1, 1)), field('Cookies feitos e embalados', number('actual', picked.yield, 1, 1))) +
+        line(field('Unidades planejadas', number('planned', picked.yield, 1, 1)), field('Unidades produzidas e embaladas', number('actual', picked.yield, 1, 1))) +
         dayField('date', 'Data da produção') + '<div class="admin-plan" data-result></div>' + submit('Registrar lote')
       ) : empty('Cadastre uma ficha técnica para planejar um lote.')) +
       panel('Cookies disponíveis e demanda', state.products.length ? table(['Sabor', 'Prontos', 'Pedidos', 'A produzir'], state.products.map(item => {
@@ -172,23 +172,51 @@ const patyAdmin = (() => {
       ])) : empty('Nenhum lote registrado.'));
   }
 
+  let orderLineId = 0;
+  const orderFlavors = [
+    ['baunilha-leite', 'Tradicional baunilha'],
+    ['chocolate-leite', 'Tradicional chocolate'],
+    ['nutella', 'Nutella'],
+    ['confeitos', "M&M's"],
+    ['nozes', 'Nozes'],
+    ['bites', 'Bites', 'Pacote de 100 g'],
+  ];
+
+  function availableOrderFlavors() {
+    return orderFlavors.filter(([id]) => state.products.some(product => product.id === id));
+  }
+
   function orderLine() {
-    const product = state.products[0];
-    return '<div class="admin-order-line">' +
-      field('Sabor', select('product', choices(state.products), product.id)) +
+    const group = 'order-flavor-' + ++orderLineId;
+    const flavors = availableOrderFlavors();
+    const product = business.get(state.products, flavors[0][0]);
+    const cards = flavors.map(([id, name, portion]) => {
+      const { price } = business.get(state.products, id);
+      const photo = '<img class="admin-flavor-photo" src="assets/cookies/' + html(id)
+        + '.jpg" alt="" width="384" height="384" loading="lazy" decoding="async">';
+      return '<label class="admin-flavor"><input type="radio" name="' + group + '" value="' + html(id)
+        + '" data-order-flavor' + (product.id === id ? ' checked' : '') + '>'
+        + '<span class="admin-flavor-card">' + photo + '<span class="admin-flavor-info">'
+        + '<span class="admin-flavor-name">' + html(name) + '</span>'
+        + (portion ? '<span class="admin-flavor-portion">' + html(portion) + '</span>' : '')
+        + '<strong class="admin-flavor-price">' + (price == null ? 'Preço a informar' : money(price))
+        + '</strong></span><span class="admin-flavor-check" aria-hidden="true"></span></span></label>';
+    }).join('');
+    return '<div class="admin-order-line"><fieldset class="admin-flavors"><legend>Sabor</legend>'
+      + '<div class="admin-flavor-grid">' + cards + '</div></fieldset>' +
       field('Quantidade', number('quantity', 1, 1, 1)) +
-      field('Preço por cookie (R$)', number('price', product.price ?? '', 0, '0.01')) +
+      field('Preço unitário (R$)', number('price', product.price ?? '', 0, '0.01')) +
       action('Remover item', 'order-remove') + '</div>';
   }
 
   function ordersView() {
     const rows = [...openOrders(), ...sorted(state.orders.filter(order => order.status !== 'open'))];
     return heading('Pedidos', 'Cadastre encomendas com vários sabores. Registre o pagamento e marque a entrega quando houver cookies prontos.') +
-      panel('Nova encomenda', state.products.length ? form('order',
+      panel('Nova encomenda', availableOrderFlavors().length ? form('order',
         line(textField('customer', 'Cliente', '', true), dayField('date', 'Data do pedido'), dayField('due', 'Entrega prevista')) +
         '<div data-order-lines>' + orderLine() + '</div>' +
         controls(action('Adicionar sabor', 'order-add'), submit('Salvar pedido')) + '<p class="admin-result" data-result aria-live="polite"></p>'
-      ) : empty('Cadastre um sabor antes de criar um pedido.')) +
+      ) : empty('Nenhum sabor está disponível para novos pedidos.')) +
       panel('Acompanhamento', rows.length ? '<div class="admin-order-list">' + rows.map(order => {
         const isOpen = order.status === 'open';
         const active = order.status !== 'cancelled';
@@ -209,13 +237,17 @@ const patyAdmin = (() => {
     return heading('Caixa', 'Compras e recebimentos entram automaticamente. Registre aqui as demais despesas pagas.') +
       '<div class="admin-grid">' + panel('Lançar despesa', form('expense',
         line(dayField('date', 'Data do pagamento'), field('Valor pago (R$)', number('value', '', 0.01, '0.01'))) +
-        textField('label', 'Descrição', '', true) + submit('Salvar despesa')
+        textField('label', 'Descrição', '', true) +
+        line(field('Quantidade', input('quantity', '', 'type="number" min="0.000001" step="any"')),
+          textField('unit', 'Unidade')) +
+        textField('supplier', 'Fornecedor') + submit('Salvar despesa')
       )) + panel('Resumo do período', line(field('Mês', input('month', cashMonth, 'type="month" data-month'))) +
         controls(action('Todo o histórico', 'cash-all')) +
         '<dl class="admin-cash"><div><dt>Entradas</dt><dd>' + money(incoming) +
         '</dd></div><div><dt>Saídas</dt><dd>' + money(outgoing) + '</dd></div><div><dt>Saldo</dt><dd>' + money(incoming - outgoing) + '</dd></div></dl>') + '</div>' +
-      panel('Lançamentos', filtered.length ? table(['Data', 'Tipo', 'Descrição', 'Valor'], sorted(filtered).map(row => [
-        date(row.date), cashLabels[row.kind], html(row.label), money(row.value * (credit(row) ? 1 : -1)),
+      panel('Lançamentos', filtered.length ? table(['Data', 'Tipo', 'Descrição', 'Quantidade', 'Unidade', 'Fornecedor', 'Valor'], sorted(filtered).map(row => [
+        date(row.date), cashLabels[row.kind], html(row.label), row.quantity == null ? '—' : num(row.quantity),
+        html(row.unit ?? '—'), html(row.supplier ?? '—'), money(row.value * (credit(row) ? 1 : -1)),
       ])) : empty('Sem lançamentos neste período.'));
   }
 
@@ -289,8 +321,11 @@ const patyAdmin = (() => {
   }
 
   function orderFields(element) {
-    return [...element.querySelectorAll('.admin-order-line')].map(row =>
-      Object.fromEntries([...row.querySelectorAll('[name]')].map(control => [control.name, control.value])));
+    return [...element.querySelectorAll('.admin-order-line')].map(row => ({
+      product: row.querySelector('[data-order-flavor]:checked').value,
+      quantity: row.querySelector('[name=quantity]').value,
+      price: row.querySelector('[name=price]').value,
+    }));
   }
 
   function saveItem(current, values) {
@@ -377,7 +412,7 @@ const patyAdmin = (() => {
     if (type === 'product') await update(current => { saveProduct(current, fields); }, 'Ficha salva.');
     if (type === 'movement') await update(current => { business.movement(current, fields); }, 'Movimento registrado.');
     if (type === 'batch') await update(current => { business.produce(current, fields); }, 'Lote registrado e estoque atualizado.');
-    if (type === 'expense') await update(current => { business.cashEntry(current, fields.date, 'expense', fields.label, fields.value); }, 'Despesa registrada.');
+    if (type === 'expense') await update(current => { business.cashEntry(current, fields.date, 'expense', fields.label, fields.value, null, fields); }, 'Despesa registrada.');
     if (type === 'order') {
       const lines = orderFields(element);
       await update(current => { business.addOrder(current, { ...fields, lines }); }, 'Pedido salvo.');
@@ -419,7 +454,7 @@ const patyAdmin = (() => {
     if (command === 'order-add') {
       const container = workspace.querySelector('[data-order-lines]');
       container.insertAdjacentHTML('beforeend', orderLine());
-      container.lastElementChild.querySelector('select').focus();
+      container.lastElementChild.querySelector('[data-order-flavor]:checked').focus();
       refresh(button.form);
     }
     if (command === 'order-remove') {
@@ -440,7 +475,7 @@ const patyAdmin = (() => {
   }
 
   async function navigate() {
-    const target = location.hash.slice(1);
+    const target = location.hash === '#calculadora' ? 'receitas' : location.hash.slice(1);
     view = Object.hasOwn(labels, target) ? target : 'home';
     show('');
     try {
@@ -458,7 +493,7 @@ const patyAdmin = (() => {
   workspace.addEventListener('input', event => {
     const control = event.target;
     const element = control.form;
-    if (!element || !control.matches('input:not([type=file], [type=month])')) return;
+    if (!element || !control.matches('input:not([type=file], [type=month], [type=radio])')) return;
     if (element.dataset.form === 'batch') {
       if (control.name === 'actual') element.dataset.actualEdited = 'true';
       if (control.name === 'planned' && !element.dataset.actualEdited) element.elements.actual.value = control.value;
@@ -473,7 +508,14 @@ const patyAdmin = (() => {
       return;
     }
     const element = control.form;
-    if (!element || !control.matches('select')) return;
+    if (!element) return;
+    if (control.matches('[data-order-flavor]')) {
+      const product = business.get(state.products, control.value);
+      control.closest('.admin-order-line').querySelector('[name=price]').value = product.price ?? '';
+      refresh(element);
+      return;
+    }
+    if (!control.matches('select')) return;
     if (element.dataset.form === 'batch' && control.name === 'product') {
       selectedPlan = control.value;
       const product = business.get(state.products, selectedPlan);
@@ -483,10 +525,6 @@ const patyAdmin = (() => {
     }
     if (element.dataset.form === 'movement' && control.name === 'item') {
       element.elements.supplier.value = business.get(state.items, control.value).supplier;
-    }
-    if (element.dataset.form === 'order' && control.name === 'product') {
-      const product = business.get(state.products, control.value);
-      control.closest('.admin-order-line').querySelector('[name=price]').value = product.price ?? '';
     }
     refresh(element);
   });

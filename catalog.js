@@ -37,10 +37,16 @@ const patyCatalog = (() => {
     ['macadamia', 'Baunilha · macadâmias e gotas brancas', 'branca', [['macadamia', 270], ['gotas-branco', 100]]],
     ['confeitos', "Chocolate · M&M's e gotas meio amargo", 'chocolate', [['confeitos', 200], ['gotas-amargo', 200]]],
     ['nutella', 'Baunilha · Nutella e gotas meio amargo', 'branca', [['nutella', 520], ['gotas-amargo', 400]]],
+    ['bites', 'Bites', 'branca', [['gotas-leite', 400]], bitesPerRecipe],
   ];
 
-  const products = flavors.map(([id, name, base, additions]) => ({
-    id, name, yield: cookiesPerRecipe, price: null, overhead: 0,
+  const prices = new Map([
+    ['baunilha-leite', 10], ['baunilha-amargo', 10], ['baunilha-branco', 10],
+    ['chocolate-leite', 10], ['chocolate-amargo', 10], ['chocolate-branco', 10],
+    ['nozes', 15], ['macadamia', 15], ['confeitos', 15], ['nutella', 15], ['bites', 15],
+  ]);
+  const products = flavors.map(([id, name, base, additions, yieldCount = cookiesPerRecipe]) => ({
+    id, name, yield: yieldCount, price: prices.get(id) ?? null, overhead: 0,
     ingredients: [...scaleIngredients(base, 1, 'nenhum').map(item => [item.id, item.quantity]), ...additions],
     packaging: packaging.map(row => [...row]),
   }));

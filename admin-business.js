@@ -72,8 +72,14 @@ const patyBusiness = (() => {
     return { rows, total };
   }
 
-  function cashEntry(state, date, kind, label, value, ref = null) {
-    state.cash.push({ id: id(), date: day(date), kind, label: text(label, 'descrição'), value: amount(numeric(value, 'valor', 0.01)), ref });
+  function cashEntry(state, date, kind, label, value, ref = null, details = {}) {
+    const quantity = details.quantity == null || details.quantity === '' ? null : numeric(details.quantity, 'quantidade', 0.000001);
+    const unit = String(details.unit ?? '').trim();
+    const supplier = String(details.supplier ?? '').trim();
+    if ((quantity == null) !== !unit) throw new Error('Preencha quantidade e unidade juntas.');
+    state.cash.push({ id: id(), date: day(date), kind, label: text(label, 'descrição'), value: amount(numeric(value, 'valor', 0.01)), ref,
+      ...(quantity == null ? {} : { quantity, unit: text(unit, 'unidade') }),
+      ...(supplier ? { supplier: text(supplier, 'fornecedor') } : {}) });
   }
 
   function movement(state, input) {
@@ -95,7 +101,7 @@ const patyBusiness = (() => {
       item.pack = pack;
       item.price = value / packs;
       if (supplier) item.supplier = supplier;
-      cashEntry(state, when, 'purchase', ('Compra de ' + item.name + (supplier ? ' · ' + supplier : '')).slice(0, 180), value, ref);
+      cashEntry(state, when, 'purchase', ('Compra de ' + item.name + (supplier ? ' · ' + supplier : '')).slice(0, 180), value, ref, { quantity, unit: item.unit, supplier });
     }
     state.movements.push({ id: ref, date: when, item: item.id, kind, quantity: delta, note, supplier, value });
   }
@@ -183,7 +189,9 @@ const patyBusiness = (() => {
     const formula = rows => Array.isArray(rows) && new Set(rows.map(row => row?.[0])).size === rows.length
       && rows.every(row => Array.isArray(row) && row.length === 2 && items.has(row[0]) && nonnegative(row[1]) && row[1] > 0);
     const validCash = row => row && label(row.id) && dates(row.date) && label(row.label) && nonnegative(row.value) && row.value > 0
-      && ['sale', 'expense', 'purchase', 'refund', 'legacy-sale', 'legacy-expense'].includes(row.kind);
+      && ['sale', 'expense', 'purchase', 'refund', 'legacy-sale', 'legacy-expense'].includes(row.kind)
+      && (row.quantity == null ? row.unit == null : nonnegative(row.quantity) && row.quantity > 0 && label(row.unit))
+      && (row.supplier == null || label(row.supplier));
     require(state.items.every(row => label(row.name) && ['g', 'mL', 'm', 'un.'].includes(row.unit) && nonnegative(row.pack) && row.pack > 0 && nullable(row.price) && string(row.supplier) && nonnegative(row.minimum)));
     require(state.products.every(row => label(row.name) && count(row.yield) && nullable(row.price) && nonnegative(row.overhead) && formula(row.ingredients) && row.ingredients.length > 0 && formula(row.packaging)));
     require(state.movements.every(row => items.has(row.item) && dates(row.date) && scalar(row.quantity) && row.quantity !== 0 && string(row.note)));

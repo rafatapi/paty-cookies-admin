@@ -32,17 +32,17 @@
   <main class="container layout" id="calculator">
     <section class="setup" aria-labelledby="page-title">
       <h1 id="page-title">Calculadora<br>de receitas</h1>
-      <p class="intro">Escolha o tamanho do lote e quantos cookies de cada massa você quer.</p>
+      <p class="intro">Escolha o lote. Ao informar os cookies de uma massa, a outra completa a quantidade disponível.</p>
       <fieldset>
         <legend>Porção</legend>
         <div class="segments portions">
-          <label><input type="radio" name="porcao" value="0.5" checked><span><strong>½</strong>Meia · 13</span></label>
-          <label><input type="radio" name="porcao" value="1"><span><strong>1</strong>Inteira · 26</span></label>
+          <label><input type="radio" name="porcao" value="0.5"><span><strong>½</strong>Meia · 13</span></label>
+          <label><input type="radio" name="porcao" value="1" checked><span><strong>1</strong>Inteira · 26</span></label>
           <label><input type="radio" name="porcao" value="2"><span><strong>2</strong>Dobrada · 52</span></label>
         </div>
       </fieldset>
       <fieldset>
-        <legend>Cookies por massa</legend>
+        <legend>Cookies por massa e Bites</legend>
         <div class="dough-counts">
           <label for="white-count"><span><i class="swatch swatch-white" aria-hidden="true"></i>Branca</span>
             <input type="number" id="white-count" data-dough="branca" inputmode="numeric" min="0" step="1" aria-describedby="cookie-total">
@@ -50,8 +50,11 @@
           <label for="chocolate-count"><span><i class="swatch swatch-dark" aria-hidden="true"></i>Chocolate</span>
             <input type="number" id="chocolate-count" data-dough="chocolate" inputmode="numeric" min="0" step="1" aria-describedby="cookie-total">
           </label>
+          <label for="bites-count"><span>Bites (pacotes de 100 g)</span>
+            <input type="number" id="bites-count" data-dough="bites" inputmode="numeric" min="0" step="1" aria-describedby="cookie-total">
+          </label>
         </div>
-        <p class="recipe-note" id="cookie-total"></p>
+        <p class="recipe-note" id="cookie-total" aria-live="polite"></p>
       </fieldset>
       <div class="add-in">
         <label for="adicional">Gotas de chocolate</label>
@@ -71,7 +74,7 @@
           <p class="recipe-note">Pese a tigela com a base já misturada, antes de adicionar farinha, chocolate em pó ou gotas.</p>
           <label for="bowl-weight">Peso da tigela com a base (g)</label>
           <input type="number" id="bowl-weight" inputmode="decimal" min="295.1" step="any">
-          <output id="base-split" for="bowl-weight white-count chocolate-count" aria-live="polite"></output>
+          <output id="base-split" for="bowl-weight white-count chocolate-count bites-count" aria-live="polite"></output>
         </details>
       </section>
     </section>
@@ -98,5 +101,8 @@
       </details>
     </footer>
   </main>
+  <footer class="container release-info">
+    <small>Versão 11 · Atualizada em <time datetime="2026-11-30">30/11/2026</time></small>
+  </footer>
 </body>
 </html>

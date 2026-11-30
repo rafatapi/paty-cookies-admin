@@ -15,7 +15,7 @@ A quantidade em estoque é registrada em gramas, mililitros, metros ou unidades.
 
 ## Calculadora de massas
 
-Escolha 13, 26 ou 52 cookies no total. A quantidade da outra massa completa o lote automaticamente. Use 1, 2 ou 4 ovos na base comum e pese as porções antes de adicionar farinha ou chocolate em pó. Informe o peso da tigela com a base para descontar a tara de 295 g e calcular a divisão. A referência de 1.295 g por receita é informativa e não substitui a pesagem da base.
+Escolha meia receita, uma receita inteira ou uma receita dobrada. Ao informar os cookies brancos ou de chocolate, a quantidade da outra massa completa o lote automaticamente. Cada pacote de Bites reserva 100 g de massa branca, usando a referência de 20 pacotes por receita. Use 1, 2 ou 4 ovos na base comum e pese as porções antes de adicionar farinha ou chocolate em pó. Informe o peso da tigela com a base para descontar a tara de 295 g e calcular a divisão. A referência de 1.295 g por receita é informativa e não substitui a pesagem da base.
 
 ## Instalar no iPhone
 
@@ -31,9 +31,9 @@ Para testar a PWA no computador, sirva os arquivos com uma hospedagem local em `
 
 A planilha original fica em `dados/origem/cookie.xlsx`. Para incorporar a aba **Balanço**, abra **Dados → Importar histórico** e selecione `dados/origem/historico-excel.json`. A importação pode ser repetida sem duplicar registros e não gera saldos de estoque ou pedidos em aberto. O histórico contém 14 despesas, somando R$ 229,61, e 12 encomendas, somando R$ 220,00. A fórmula original de encomendas começava na linha 4 e deixava de fora I3, de R$ 22,00.
 
-- **Massa Branca** e **Massa Preta** fornecem a receita normalizada (coluna D). A calculadora mantém as porções meia, inteira e dobrada. Um quarto proporcional de massa branca usaria 168,75 g de farinha, enquanto M3 informa 141,25 g.
+- **Massa Branca** e **Massa Preta** fornecem a receita normalizada (coluna D). A calculadora usa 620 g de farinha para uma receita inteira de massa branca.
 - **Custos**, as abas de massas e **Embalagem** fornecem insumos, preços e embalagens de referência. O custo inicial de embalagem é R$ 0,244 por cookie. Preços antigos precisam ser conferidos antes de orçar.
 - **Plan2** serve de catálogo inicial com dez sabores. O rendimento de referência passou a ser 26 cookies por receita para ambas as massas, conforme informado para a produção. Fichas de chocolate com a composição padrão e rendimento 20 são atualizadas. Rendimentos personalizados diferentes de 20 e consumos já registrados são preservados. Para nozes e macadâmias, foram adotados 270 g da aba **Massa Branca** e 100 g de gotas. Para M&M's, a composição inicial segue **Plan2** com 200 g de confeitos e 200 g de gotas meio amargo. O doce de leite já está no cadastro de insumos e pode ser usado em uma nova ficha.
 - **Estudo** e **200un** ficam como referências. **Produção** recalcula o consumo e a compra para qualquer quantidade usando o rendimento, o preço e o estoque cadastrados.
 
-Após alterar arquivos do app, incremente a versão do cache em `sw.js` para distribuir a atualização.
+A cada publicação, atualize a versão e a data no rodapé de `index.html` e use a mesma versão no nome do cache em `sw.js`. Inclua `sw.js` nos arquivos publicados para distribuir a atualização offline.

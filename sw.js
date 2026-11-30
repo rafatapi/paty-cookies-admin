@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'cookies-paty:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v4';
+const cacheName = cachePrefix + 'v11';
 const entry = new URL('index.html', scope).href;
 const assets = new Set([
   'index.html',
@@ -17,6 +17,17 @@ const assets = new Set([
   'assets/icon-180.png',
   'assets/icon-192.png',
   'assets/icon-512.png',
+  'assets/cookies/baunilha-leite.jpg',
+  'assets/cookies/chocolate-leite.jpg',
+  'assets/cookies/nutella.jpg',
+  'assets/cookies/confeitos.jpg',
+  'assets/cookies/nozes.jpg',
+  'assets/cookies/bites.jpg',
+  'assets/cookies/baunilha-amargo.jpg',
+  'assets/cookies/baunilha-branco.jpg',
+  'assets/cookies/chocolate-amargo.jpg',
+  'assets/cookies/chocolate-branco.jpg',
+  'assets/cookies/macadamia.jpg',
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {

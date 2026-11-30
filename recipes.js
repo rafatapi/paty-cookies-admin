@@ -11,11 +11,17 @@ const commonIngredients = [
 ];
 
 const cookiesPerRecipe = 26;
+const bitesPerRecipe = 20;
+const bitesPackageGrams = 100;
+
+function availableCookies(factor, bites) {
+  return Math.floor((factor * cookiesPerRecipe * bitesPerRecipe - bites * cookiesPerRecipe) / bitesPerRecipe);
+}
 const doughGramsPerRecipe = 1295;
 const mixerBowlTare = 295;
 
 const recipes = {
-  branca: { label: 'Massa branca', flour: 675, cocoa: 0 },
+  branca: { label: 'Massa branca', flour: 620, cocoa: 0 },
   chocolate: { label: 'Massa de chocolate', flour: 565, cocoa: 110 },
 };
 
@@ -58,16 +64,19 @@ function scaleIngredients(recipeId, factor, addInId) {
   return scaleRows([...dry, ...commonIngredients, ...drops], factor);
 }
 
-function recipeBatch(factor, white, addInId) {
+function recipeBatch(factor, white, addInId, bites = 0) {
   const total = factor * cookiesPerRecipe;
-  if (!Object.hasOwn(portions, factor) || !Number.isInteger(white) || white < 0 || white > total) {
+  const available = availableCookies(factor, bites);
+  if (!Object.hasOwn(portions, factor) || !Number.isInteger(bites) || bites < 0
+    || !Number.isInteger(white) || white < 0 || white > available) {
     throw new RangeError('Divisão de cookies inválida.');
   }
-  const groups = [{ label: 'Base comum · ' + total + ' cookies', ingredients: scaleRows(commonIngredients, factor) }];
-  for (const [id, count] of [['branca', white], ['chocolate', total - white]]) {
+  const chocolate = available - white;
+  const groups = [{ label: 'Base comum', ingredients: scaleRows(commonIngredients, factor) }];
+  for (const [id, count] of [['branca', total - chocolate], ['chocolate', chocolate]]) {
     if (count === 0) continue;
     groups.push({
-      label: recipes[id].label + ' · ' + count + (count === 1 ? ' cookie' : ' cookies'),
+      label: recipes[id].label,
       ingredients: scaleRows(finishingIngredients(id, addInId), count / cookiesPerRecipe)
         .map(item => ({ ...item, id: id + ':' + item.id })),
     });
