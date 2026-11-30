@@ -13,6 +13,12 @@ Aplicação de gestão em HTML, CSS e JavaScript. Inclui calculadora de massas, 
 
 A quantidade em estoque é registrada em gramas, mililitros, metros ou unidades. O custo estimado usa o preço de referência da embalagem, atualizado ao registrar uma compra. Os custos de lotes anteriores são preservados. O saldo de caixa representa entradas menos saídas pagas no período e inclui compras de estoque.
 
+## Produção e resultado
+
+Em **Produção**, informe quantas receitas foram feitas, inclusive frações, e quantas unidades ficaram prontas. Em **Pedidos**, marque as vendas como entregues para baixar as unidades dos lotes. Use **Resultado** para ver as receitas registradas, as unidades produzidas, vendidas e restantes. Registre os descartes no lote correspondente.
+
+O lucro acumulado usa o valor dos pedidos entregues e deduz o custo das unidades vendidas, os descartes e as despesas extras do Caixa. Despesas já incluídas no custo do lote não devem ser lançadas de novo como despesas extras. Valores a receber aparecem separadamente. Lotes antigos sem número de receitas continuam contando nas unidades.
+
 ## Calculadora de massas
 
 Escolha meia receita, uma receita inteira ou uma receita dobrada. Ao informar os cookies brancos ou de chocolate, a quantidade da outra massa completa o lote automaticamente. Cada pacote de Bites reserva 100 g de massa branca, usando a referência de 20 pacotes por receita. Use 1, 2 ou 4 ovos na base comum e pese as porções antes de adicionar farinha ou chocolate em pó. Informe o peso da tigela com a base para descontar a tara de 295 g e calcular a divisão. A referência de 1.295 g por receita é informativa e não substitui a pesagem da base.

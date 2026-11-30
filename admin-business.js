@@ -44,7 +44,7 @@ const patyBusiness = (() => {
   }
 
   function batchLeft(state) {
-    const balances = new Map(state.batches.map(batch => [batch.id, batch.quantity]));
+    const balances = new Map(state.batches.map(batch => [batch.id, batch.quantity - (batch.discarded ?? 0)]));
     for (const order of state.orders) {
       for (const [batch, quantity] of order.allocations) balances.set(batch, balances.get(batch) - quantity);
     }
@@ -58,9 +58,13 @@ const patyBusiness = (() => {
     return balances;
   }
 
-  function plan(state, product, planned, packed = planned) {
+  function plannedCookies(product, recipes) {
+    return Math.max(1, Math.round(product.yield * recipes));
+  }
+
+  function plan(state, product, planned, packed = planned, recipes = planned / product.yield) {
     const quantities = new Map();
-    for (const [key, quantity] of product.ingredients) quantities.set(key, round(quantity * planned / product.yield));
+    for (const [key, quantity] of product.ingredients) quantities.set(key, round(quantity * recipes));
     for (const [key, quantity] of product.packaging) quantities.set(key, round((quantities.get(key) ?? 0) + quantity * packed));
     const balances = stock(state);
     const rows = [...quantities].map(([key, quantity]) => {
@@ -108,17 +112,63 @@ const patyBusiness = (() => {
 
   function produce(state, input) {
     const product = get(state.products, input.product);
-    const planned = units(input.planned, 'cookies planejados');
+    const recipes = input.recipes == null
+      ? units(input.planned, 'cookies planejados') / product.yield
+      : numeric(input.recipes, 'receitas feitas', 0.000001, 1000000);
+    const planned = units(plannedCookies(product, recipes), 'cookies planejados');
     const actual = units(input.actual, 'cookies produzidos');
     const when = day(input.date);
-    const { rows, total } = plan(state, product, planned, actual);
+    const { rows, total } = plan(state, product, planned, actual, recipes);
     const missing = rows.filter(row => row.missing > 0);
     if (missing.length) throw new Error('Estoque insuficiente para ' + missing.map(row => row.item.name).join(', ') + '.');
     const ref = id();
     for (const row of rows.filter(row => row.quantity > 0)) {
       state.movements.push({ id: id(), date: when, item: row.item.id, kind: 'production', quantity: -row.quantity, note: product.name, ref });
     }
-    state.batches.push({ id: ref, date: when, product: product.id, name: product.name, planned, quantity: actual, cost: total == null ? null : amount(total) });
+    state.batches.push({ id: ref, date: when, product: product.id, name: product.name, planned, recipes, quantity: actual, cost: total == null ? null : amount(total) });
+  }
+
+  function discard(state, input) {
+    const batch = get(state.batches, input.batch);
+    const quantity = units(input.quantity, 'unidades descartadas');
+    if (quantity > batchLeft(state).get(batch.id)) {
+      throw new Error('A quantidade descartada supera o saldo do lote.');
+    }
+    batch.discarded = (batch.discarded ?? 0) + quantity;
+  }
+
+  function results(state) {
+    const remaining = batchLeft(state);
+    const totals = { recipes: 0, batchesWithoutRecipes: 0, produced: 0, sold: 0,
+      left: 0, discarded: 0, revenue: 0, receivable: 0, cost: 0,
+      losses: 0, expenses: 0, missingCosts: false };
+    const batches = state.batches.map(batch => {
+      const left = remaining.get(batch.id);
+      const discarded = batch.discarded ?? 0;
+      const sold = batch.quantity - left - discarded;
+      totals.recipes += batch.recipes ?? 0;
+      totals.batchesWithoutRecipes += Number(batch.recipes == null);
+      totals.produced += batch.quantity;
+      totals.sold += sold;
+      totals.left += left;
+      totals.discarded += discarded;
+      if (discarded && batch.cost == null) totals.missingCosts = true;
+      totals.losses += (batch.cost ?? 0) * discarded / batch.quantity;
+      return { ...batch, left, discarded, sold };
+    });
+    for (const order of state.orders) {
+      if (order.status !== 'delivered') continue;
+      totals.revenue += order.total;
+      if (!order.paid) totals.receivable += order.total;
+      if (order.cost == null) totals.missingCosts = true;
+      totals.cost += order.cost ?? 0;
+    }
+    totals.expenses = state.cash.filter(row => row.kind === 'expense')
+      .reduce((sum, row) => sum + row.value, 0);
+    totals.losses = amount(totals.losses);
+    totals.profit = totals.missingCosts ? null
+      : amount(totals.revenue - totals.cost - totals.losses - totals.expenses);
+    return { totals, batches };
   }
 
   function addOrder(state, input) {
@@ -195,7 +245,9 @@ const patyBusiness = (() => {
     require(state.items.every(row => label(row.name) && ['g', 'mL', 'm', 'un.'].includes(row.unit) && nonnegative(row.pack) && row.pack > 0 && nullable(row.price) && string(row.supplier) && nonnegative(row.minimum)));
     require(state.products.every(row => label(row.name) && count(row.yield) && nullable(row.price) && nonnegative(row.overhead) && formula(row.ingredients) && row.ingredients.length > 0 && formula(row.packaging)));
     require(state.movements.every(row => items.has(row.item) && dates(row.date) && scalar(row.quantity) && row.quantity !== 0 && string(row.note)));
-    require(state.batches.every(row => products.has(row.product) && dates(row.date) && label(row.name) && count(row.planned) && count(row.quantity) && nullable(row.cost)));
+    require(state.batches.every(row => products.has(row.product) && dates(row.date) && label(row.name) && count(row.planned) && count(row.quantity) && nullable(row.cost)
+      && (row.recipes == null || (scalar(row.recipes) && row.recipes > 0 && row.recipes <= 1000000))
+      && (row.discarded == null || (Number.isInteger(row.discarded) && row.discarded >= 0 && row.discarded <= row.quantity))));
     require(state.orders.every(row => dates(row.date) && dates(row.due) && label(row.customer) && nonnegative(row.total) && nullable(row.cost)
       && ['open', 'delivered', 'cancelled'].includes(row.status) && typeof row.paid === 'boolean'
       && Array.isArray(row.lines) && row.lines.length && row.lines.every(line => line && products.has(line.product) && label(line.name) && count(line.quantity) && nonnegative(line.price))
@@ -217,5 +269,5 @@ const patyBusiness = (() => {
     return records.length;
   }
 
-  return { round, amount, byId, get, date, id, numeric, text, day, units, stock, finished, plan, cashEntry, movement, produce, addOrder, updateOrder, checkedBackup, importHistory };
+  return { round, amount, byId, get, date, id, numeric, text, day, units, stock, finished, plannedCookies, plan, cashEntry, movement, produce, discard, results, addOrder, updateOrder, checkedBackup, importHistory };
 })();

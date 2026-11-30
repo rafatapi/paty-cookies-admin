@@ -9,7 +9,7 @@ const patyAdmin = (() => {
   const calendar = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
   const labels = {
     home: 'Início', receitas: 'Calculadora', estoque: 'Estoque', fichas: 'Fichas e preços',
-    producao: 'Produção', pedidos: 'Pedidos', caixa: 'Caixa', dados: 'Dados',
+    producao: 'Produção', pedidos: 'Pedidos', resultado: 'Resultado', caixa: 'Caixa', dados: 'Dados',
   };
   const movementLabels = { opening: 'Saldo inicial', purchase: 'Compra', addition: 'Ajuste de entrada', loss: 'Perda / ajuste de saída', production: 'Produção' };
   const cashLabels = { sale: 'Recebimento', purchase: 'Compra', expense: 'Despesa', refund: 'Estorno', 'legacy-sale': 'Encomenda do Excel', 'legacy-expense': 'Despesa do Excel' };
@@ -159,7 +159,8 @@ const patyAdmin = (() => {
       '<div class="admin-grid">' +
       panel('Planejar e registrar lote', picked ? form('batch',
         field('Sabor', select('product', choices(state.products), picked.id)) +
-        line(field('Unidades planejadas', number('planned', picked.yield, 1, 1)), field('Unidades produzidas e embaladas', number('actual', picked.yield, 1, 1))) +
+        line(field('Receitas feitas', number('recipes', 1, 0.000001)), field('Unidades produzidas e embaladas', number('actual', picked.yield, 1, 1))) +
+        '<p class="admin-hint">Ex.: 0,5 para meia receita, 1 para uma receita inteira.</p>' +
         dayField('date', 'Data da produção') + '<div class="admin-plan" data-result></div>' + submit('Registrar lote')
       ) : empty('Cadastre uma ficha técnica para planejar um lote.')) +
       panel('Cookies disponíveis e demanda', state.products.length ? table(['Sabor', 'Prontos', 'Pedidos', 'A produzir'], state.products.map(item => {
@@ -230,6 +231,41 @@ const patyAdmin = (() => {
       }).join('') + '</div>' : empty('Nenhum pedido cadastrado.'));
   }
 
+  function resultsView() {
+    const { totals, batches } = business.results(state);
+    const available = batches.filter(batch => batch.left > 0);
+    const rows = [
+      ['Receita dos pedidos entregues', money(totals.revenue)],
+      ['Custo dos cookies vendidos', money(totals.missingCosts ? null : totals.cost)],
+      ['Custo dos descartes', money(totals.missingCosts ? null : totals.losses)],
+      ['Outras despesas registradas', money(totals.expenses)],
+      ['Lucro / prejuízo acumulado', money(totals.profit)],
+      ['A receber de pedidos entregues', money(totals.receivable)],
+    ];
+    return heading('Resultado', 'Veja o total acumulado e o saldo de cada lote. Registre a produção e marque os pedidos como entregues para atualizar os números.') +
+      '<div class="admin-metrics">' + [
+        metric('Receitas registradas', num(totals.recipes), 'producao'),
+        metric('Unidades produzidas', num(totals.produced), 'producao'),
+        metric('Unidades vendidas', num(totals.sold), 'pedidos'),
+        metric('Unidades em estoque', num(totals.left), 'producao'),
+      ].join('') + '</div>' +
+      (totals.batchesWithoutRecipes ? '<p class="admin-hint">' + num(totals.batchesWithoutRecipes) +
+        ' lote(s) antigo(s) sem quantidade de receitas. Suas unidades continuam na contagem.</p>' : '') +
+      '<div class="admin-grid">' +
+      panel('Lucro sobre os registros do painel', '<dl class="admin-cash">' + rows.map(([label, value]) =>
+        '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl>' +
+        (totals.missingCosts ? '<p class="admin-hint">Há vendas ou descartes de lotes sem custo. O lucro fica pendente até esses custos serem conhecidos.</p>' : '') +
+        '<p class="admin-hint">Compras entram pelo custo dos lotes consumidos. Para evitar duplicidade, lance no Caixa apenas despesas extras ainda não incluídas no custo do lote. O histórico importado do Excel aparece no Caixa.</p>') +
+      panel('Registrar descarte', available.length ? form('discard',
+        field('Lote', select('batch', available.map(batch => [batch.id, date(batch.date) + ' · ' + batch.name + ' · ' + num(batch.left) + ' em estoque']))) +
+        field('Unidades a descartar', number('quantity', '', 1, 1)) + submit('Registrar descarte')
+      ) : empty('Nenhum lote com saldo disponível para descarte.')) + '</div>' +
+      panel('Saldo por lote', batches.length ? table(['Data', 'Sabor', 'Receitas', 'Produzidas', 'Vendidas', 'Descartadas', 'Em estoque'], sorted(batches).map(batch => [
+        date(batch.date), html(batch.name), batch.recipes == null ? '—' : num(batch.recipes), num(batch.quantity),
+        num(batch.sold), num(batch.discarded), num(batch.left),
+      ])) : empty('Nenhum lote registrado.'));
+  }
+
   function cashView() {
     const filtered = monthRows(cashMonth);
     const incoming = addMoney(filtered.filter(credit));
@@ -276,7 +312,7 @@ const patyAdmin = (() => {
     calculator.hidden = view !== 'receitas';
     workspace.hidden = view === 'receitas';
     if (workspace.hidden) return;
-    const pages = { home, estoque: stockView, fichas: productsView, producao: productionView, pedidos: ordersView, caixa: cashView, dados: dataView };
+    const pages = { home, estoque: stockView, fichas: productsView, producao: productionView, pedidos: ordersView, resultado: resultsView, caixa: cashView, dados: dataView };
     workspace.innerHTML = state ? pages[view]() : heading('Dados do aplicativo', 'Não foi possível iniciar o armazenamento deste navegador. A calculadora continua disponível.');
     workspace.querySelectorAll('form').forEach(refresh);
   }
@@ -301,13 +337,19 @@ const patyAdmin = (() => {
       result.textContent = 'Custo estimado: ' + money(total == null ? null : total / product.yield) + '/un. · Preço mínimo na margem: ' + money(price);
     }
     if (kind === 'batch') {
-      if (!element.elements.planned.validity.valid || !element.elements.actual.validity.valid) {
-        result.textContent = 'Informe as quantidades planejada e produzida.';
+      if (!element.elements.recipes.validity.valid || !element.elements.actual.validity.valid) {
+        result.textContent = 'Informe o número de receitas e as unidades produzidas.';
         return;
       }
       const product = business.get(state.products, fields.get('product'));
-      const { rows, total } = business.plan(state, product, Number(fields.get('planned')), Number(fields.get('actual')));
-      result.innerHTML = '<p><strong>Custo estimado: ' + money(total) + '</strong>' +
+      const recipes = Number(fields.get('recipes'));
+      const planned = business.plannedCookies(product, recipes);
+      if (planned > 1000000) {
+        result.textContent = 'Reduza a quantidade planejada para até um milhão de unidades.';
+        return;
+      }
+      const { rows, total } = business.plan(state, product, planned, Number(fields.get('actual')), recipes);
+      result.innerHTML = '<p>Rendimento esperado: ' + num(planned) + ' un.</p><p><strong>Custo estimado: ' + money(total) + '</strong>' +
         (total == null ? ' · Há insumos sem preço registrado.' : ' · ' + money(total / Number(fields.get('actual'))) + '/un.') + '</p>' +
         table(['Insumo', 'Usar', 'Em estoque', 'Comprar'], rows.map(row => [
           html(row.item.name), qty(row.quantity, row.item.unit), qty(row.balance, row.item.unit),
@@ -412,6 +454,11 @@ const patyAdmin = (() => {
     if (type === 'product') await update(current => { saveProduct(current, fields); }, 'Ficha salva.');
     if (type === 'movement') await update(current => { business.movement(current, fields); }, 'Movimento registrado.');
     if (type === 'batch') await update(current => { business.produce(current, fields); }, 'Lote registrado e estoque atualizado.');
+    if (type === 'discard') {
+      if (window.confirm('Registrar o descarte e baixar estas unidades do estoque?')) {
+        await update(current => { business.discard(current, fields); }, 'Descarte registrado.');
+      }
+    }
     if (type === 'expense') await update(current => { business.cashEntry(current, fields.date, 'expense', fields.label, fields.value, null, fields); }, 'Despesa registrada.');
     if (type === 'order') {
       const lines = orderFields(element);
@@ -496,7 +543,10 @@ const patyAdmin = (() => {
     if (!element || !control.matches('input:not([type=file], [type=month], [type=radio])')) return;
     if (element.dataset.form === 'batch') {
       if (control.name === 'actual') element.dataset.actualEdited = 'true';
-      if (control.name === 'planned' && !element.dataset.actualEdited) element.elements.actual.value = control.value;
+      if (control.name === 'recipes' && control.validity.valid && !element.dataset.actualEdited) {
+        const product = business.get(state.products, element.elements.product.value);
+        element.elements.actual.value = business.plannedCookies(product, Number(control.value));
+      }
     }
     refresh(element);
   });
@@ -519,7 +569,7 @@ const patyAdmin = (() => {
     if (element.dataset.form === 'batch' && control.name === 'product') {
       selectedPlan = control.value;
       const product = business.get(state.products, selectedPlan);
-      element.elements.planned.value = product.yield;
+      element.elements.recipes.value = 1;
       element.elements.actual.value = product.yield;
       delete element.dataset.actualEdited;
     }
