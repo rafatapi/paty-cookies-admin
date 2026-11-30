@@ -63,7 +63,7 @@
   border: 1px solid var(--line);
   border-radius: .95rem;
   background: var(--paper);
-  box-shadow: 0 6px 20px #65175509;
+  box-shadow: 0 6px 20px #5d286e09;
 }
 
 .admin-workspace > .admin-actions + .admin-panel,
@@ -92,7 +92,7 @@
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
-  border: 1px solid #d9c1d2;
+  border: 1px solid #d6bfdc;
   border-radius: .55rem;
   padding: .45rem .55rem;
   background: var(--paper);
@@ -115,7 +115,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.admin-button.secondary { background: var(--paper); color: var(--berry-dark); border-color: #d9c1d2; }
+.admin-button.secondary { background: var(--paper); color: var(--berry-dark); border-color: #d6bfdc; }
 .admin-button.secondary:hover { background: var(--tint); }
 .admin-table-wrap { overflow-x: auto; }
 .admin-table-wrap table { width: 100%; border-collapse: collapse; font-size: .875rem; }
@@ -157,7 +157,7 @@
 .admin-flavor-price { margin-top: auto; padding-top: .3rem; color: var(--berry-dark); font-size: 1rem; }
 .admin-flavor-check {
   position: absolute; top: .75rem; right: .75rem; display: grid; place-items: center;
-  width: 1.25rem; height: 1.25rem; border: 1px solid #bfa9ba; border-radius: 50%; background: var(--paper);
+  width: 1.25rem; height: 1.25rem; border: 1px solid #bba5c1; border-radius: 50%; background: var(--paper);
 }
 .admin-flavor-check::after { content: ''; display: none; width: .35rem; height: .57rem; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .admin-flavor:hover .admin-flavor-card { border-color: var(--berry); }

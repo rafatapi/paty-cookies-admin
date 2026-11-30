@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --ink: #31242e;
-  --muted: #6d5367;
-  --berry: #81216f;
-  --berry-dark: #651755;
-  --blush: #f9eff5;
-  --tint: #f5e3f0;
-  --line: #eadbe5;
+  --ink: #2e2632;
+  --muted: #68566e;
+  --berry: #78388b;
+  --berry-dark: #5d286e;
+  --blush: #fbf7fa;
+  --tint: #f0e5f3;
+  --line: #e8ddeb;
   --paper: #fffdfd;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--blush);
@@ -48,7 +48,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
   font-size: .875rem;
   text-align: center;
 }
-.connection.ready { border-color: #e7cee1; background: var(--blush); color: var(--berry-dark); }
+.connection.ready { border-color: #dfcde5; background: var(--blush); color: var(--berry-dark); }
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
@@ -80,7 +80,7 @@ legend, .add-in > label { font-weight: 700; margin-bottom: .55rem; padding: 0; }
   gap: .5rem;
   min-height: 3rem;
   padding: .375rem;
-  border: 1px solid #e4cedd;
+  border: 1px solid #e0cfe5;
   border-radius: .68rem;
   background: var(--paper);
   font-size: .9375rem;
@@ -102,7 +102,7 @@ legend, .add-in > label { font-weight: 700; margin-bottom: .55rem; padding: 0; }
   appearance: none;
   padding: .7rem 2.5rem .7rem .85rem;
   min-height: 3rem;
-  border: 1px solid #e4cedd;
+  border: 1px solid #e0cfe5;
   border-radius: .68rem;
   background: linear-gradient(45deg, transparent 50%, var(--berry) 50%) right 1.2rem center / .35rem .35rem no-repeat,
     linear-gradient(135deg, var(--berry) 50%, transparent 50%) right .85rem center / .35rem .35rem no-repeat,
@@ -114,7 +114,7 @@ legend, .add-in > label { font-weight: 700; margin-bottom: .55rem; padding: 0; }
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
-  box-shadow: 0 10px 32px #6517550c;
+  box-shadow: 0 10px 32px #5d286e0c;
   overflow: hidden;
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: 1.4rem 1.5rem 1.15rem; }
@@ -131,7 +131,7 @@ h2 { color: var(--berry-dark); font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-h
   font-size: .875rem;
   cursor: pointer;
 }
-#clear:disabled { color: #776671; cursor: default; }
+#clear:disabled { color: #74677a; cursor: default; }
 .ingredient-list { list-style: none; margin: 0; padding: 0 1.5rem; }
 .ingredient-list li { border-top: 1px solid var(--line); }
 .ingredient-list label {
@@ -186,7 +186,7 @@ h2 { color: var(--berry-dark); font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-h
 .dough-counts input, #bowl-weight {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #e4cedd;
+  border: 1px solid #e0cfe5;
   border-radius: .68rem;
   background: var(--paper);
   color: var(--ink);
@@ -195,7 +195,7 @@ h2 { color: var(--berry-dark); font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-h
 }
 .portions span { flex-wrap: wrap; gap: .2rem .4rem; text-align: center; }
 .recipe-note { color: var(--muted); font-size: .875rem; line-height: 1.45; margin: .4rem 0 0; }
-.dough-weight { margin-top: 1.25rem; border: 1px solid #e4cedd; border-radius: .68rem; background: var(--paper); padding: .9rem 1rem; }
+.dough-weight { margin-top: 1.25rem; border: 1px solid #e0cfe5; border-radius: .68rem; background: var(--paper); padding: .9rem 1rem; }
 .dough-weight h2 { font-family: inherit; font-weight: 700; font-size: 1rem; letter-spacing: normal; }
 #mass-reference { margin: .45rem 0 0; }
 .dough-weight details { margin-top: .65rem; }
